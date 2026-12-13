@@ -1,0 +1,43 @@
+Föy 10 / Görev 3 — Format Savaşı: CSV vs Parquet (öğrenci no: 240541053)
+Her sorgu 3 kez çalıştırıldı, ilk (soğuk) koşu sayılmadı; aşağıdaki son ölçümdür.
+
+SELECT SUM(gelir) FROM 'veri/ziyaretler.csv';
+┌────────────┐
+│ sum(gelir) │
+│   int128   │
+├────────────┤
+│  556279030 │
+└────────────┘
+Run Time (s): real 0.956 user 0.565273 sys 0.092034
+SELECT SUM(gelir) FROM 'veri/ziyaretler.parquet';
+┌────────────┐
+│ sum(gelir) │
+│   int128   │
+├────────────┤
+│  556279030 │
+└────────────┘
+Run Time (s): real 0.120 user 0.031964 sys 0.004981
+
+$ ls -lh veri/ziyaretler.*
+147M veri/ziyaretler.csv
+34M veri/ziyaretler.parquet
+$ ls -l veri/ziyaretler.*   (bayt)
+153633833 veri/ziyaretler.csv
+34989239 veri/ziyaretler.parquet
+
+Özet tablo:
+  Format   | SUM(gelir) | Süre (sıcak) | Boyut
+  CSV      | 556279030  | ~0,68-0,96 s | 147 MB (153.633.833 bayt)
+  Parquet  | 556279030  | ~0,05-0,12 s |  34 MB (34.989.239 bayt)
+  => Parquet yaklaşık 4,4 kat küçük ve bu ölçümde 7-10 kat hızlı; iki sonuç birebir aynı.
+
+Yorum:
+Parquet sütun yönelimli ve ikili (binary) bir format: her sütunun değerleri diskte yan yana
+ve tipli olarak saklanıyor, aynı tipteki benzer değerler (ör. gelir yalnızca 50 farklı değer
+alıyor) sözlük/RLE kodlaması ve sıkıştırmayla çok iyi sıkışıyor; bu yüzden dosya küçük.
+SUM(gelir) sorgusu Parquet'te yalnızca gelir sütununun bloklarını okur, diğer beş sütuna hiç
+dokunmaz; üstelik sayılar zaten ikili olduğu için metinden sayıya çevirme (parse) yoktur.
+CSV ise satır yönelimli düz metindir: gelir değeri her satırın sonunda durduğu için motor
+dosyanın tamamını baştan sona okuyup her satırı virgüllerden ayırmak ve her değeri metinden
+sayıya çevirmek zorundadır. Kısacası Parquet hem daha az bayt okur hem okuduğunu daha ucuza
+işler; SELECT * olsaydı bütün sütunlar okunacağı için fark daralırdı.

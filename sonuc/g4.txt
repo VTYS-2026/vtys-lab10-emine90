@@ -1,0 +1,111 @@
+Föy 10 / Görev 4 — Yüzleşme: DuckDB vs PostgreSQL (öğrenci no: 240541053)
+
+=== PostgreSQL 16 (Docker) — yükleme: psql -f sql/pg_kurulum.sql (\timing on) ===
+Timing is on.
+psql:/veri/pg_kurulum_zamanli.sql:2: NOTICE:  table "ziyaretler" does not exist, skipping
+DROP TABLE
+Time: 7.443 ms
+psql:/veri/pg_kurulum_zamanli.sql:3: NOTICE:  table "subeler" does not exist, skipping
+DROP TABLE
+Time: 8.646 ms
+CREATE TABLE
+Time: 4.959 ms
+CREATE TABLE
+Time: 4.036 ms
+COPY 80
+Time: 9.616 ms
+COPY 4541053
+Time: 10013.402 ms (00:10.013)
+ satir_sayisi 
+--------------
+      4541053
+(1 row)
+
+Time: 95.038 ms
+
+=== PostgreSQL — 2.1 sorgusu (şehir başına gelir), \timing on, 3 koşu ===
+Timing is on.
+SELECT s.sehir, SUM(z.gelir) AS toplam_gelir FROM ziyaretler z JOIN subeler s ON z.sube_id = s.sube_id GROUP BY s.sehir ORDER BY toplam_gelir DESC;
+   sehir    | toplam_gelir 
+------------+--------------
+ Gaziantep  |    110380700
+ Elazığ     |     86993970
+ Diyarbakır |     81370500
+ Malatya    |     77890200
+ Erzurum    |     66899865
+ İzmir      |     51272835
+ İstanbul   |     42030870
+ Ankara     |     39440090
+(8 rows)
+
+Time: 287.863 ms
+SELECT s.sehir, SUM(z.gelir) AS toplam_gelir FROM ziyaretler z JOIN subeler s ON z.sube_id = s.sube_id GROUP BY s.sehir ORDER BY toplam_gelir DESC;
+   sehir    | toplam_gelir 
+------------+--------------
+ Gaziantep  |    110380700
+ Elazığ     |     86993970
+ Diyarbakır |     81370500
+ Malatya    |     77890200
+ Erzurum    |     66899865
+ İzmir      |     51272835
+ İstanbul   |     42030870
+ Ankara     |     39440090
+(8 rows)
+
+Time: 330.796 ms
+SELECT s.sehir, SUM(z.gelir) AS toplam_gelir FROM ziyaretler z JOIN subeler s ON z.sube_id = s.sube_id GROUP BY s.sehir ORDER BY toplam_gelir DESC;
+   sehir    | toplam_gelir 
+------------+--------------
+ Gaziantep  |    110380700
+ Elazığ     |     86993970
+ Diyarbakır |     81370500
+ Malatya    |     77890200
+ Erzurum    |     66899865
+ İzmir      |     51272835
+ İstanbul   |     42030870
+ Ankara     |     39440090
+(8 rows)
+
+Time: 354.310 ms
+
+=== DuckDB — aynı 2.1 sorgusu, .timer on, 3 koşu ===
+┌────────────┬──────────────┐
+│   sehir    │ toplam_gelir │
+│  varchar   │    int128    │
+├────────────┼──────────────┤
+│ Gaziantep  │    110380700 │
+│ Elazığ     │     86993970 │
+│ Diyarbakır │     81370500 │
+│ Malatya    │     77890200 │
+│ Erzurum    │     66899865 │
+│ İzmir      │     51272835 │
+│ İstanbul   │     42030870 │
+│ Ankara     │     39440090 │
+└────────────┴──────────────┘
+Run Time (s): real 0.076 user 0.035121 sys 0.012526
+
+Karşılaştırma (sıcak koşular, ilk koşu sayılmadı):
+  Motor        | 2.1 süresi        | Sonuç (Gaziantep)
+  PostgreSQL   | ~331-354 ms       | 110380700
+  DuckDB       | ~80 ms            | 110380700
+  => DuckDB bu analitik sorguda yaklaşık 4-4,5 kat hızlı; iki motor aynı sonucu veriyor.
+  Yükleme: Postgres'e 4.541.053 satırın COPY'si tek başına ~10 sn sürdü; DuckDB aynı
+  tabloyu sıfırdan formülle üretip üstüne Parquet+CSV dışa aktarımını da yaparak ~7 sn'de bitirdi.
+
+Yorum:
+Bu fark Postgres'in "kötü" olduğu anlamına gelmiyor; iki motor farklı işler için tasarlanmış.
+PostgreSQL satır yönelimli bir OLTP motorudur: bir satırın tüm sütunları yan yanadır, bu yüzden
+SUM(gelir) için bile her satırın tamamını (6 sütun + satır başlığı) okur ve satır satır işler.
+DuckDB ise kolonar ve vektörel çalışır: yalnızca sube_id ve gelir sütunlarını sıkıştırılmış
+bloklar halinde okuyup binlerce değeri tek seferde toplar. Yükleme de bu yüzden Postgres'te
+uzun sürüyor: her satır WAL'a yazılıyor ve giris_id PRIMARY KEY indeksi satır satır denetlenip
+güncelleniyor. pg_kurulum.sql'de FK bilinçli olarak yok: FK olsaydı her satır için subeler
+tablosunda bir arama daha yapılacak, yükleme daha da yavaşlayacaktı; veri zaten kaynağında
+doğrulanmış salt okunur bir analitik kopya olduğu için FK'sızlık burada kabul edilebilir.
+
+FıratFit için: turnike girişleri, üyelik/ödeme kayıtları, "üye 42'nin kaydını getir/güncelle"
+gibi çok sayıda küçük, eşzamanlı ve tutarlılık isteyen yazma/okuma işleri PostgreSQL'de
+kalmalı (OLTP). Şehir bazlı gelir raporları, yıllık trendler, gece çalışan toplu raporlar gibi
+milyonlarca satırı tarayan okuma ağırlıklı işler ise Parquet + DuckDB tarafına taşınmalı (OLAP).
+Bu ikili yapı sektörde OLTP + OLAP ayrımı / operasyonel veritabanı + analitik veri ambarı
+(ETL ile beslenen) mimarisi olarak bilinir.

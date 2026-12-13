@@ -1,0 +1,90 @@
+Föy 10 / Görev 2 — Analitik sorgular (DuckDB, .timer on)
+
+-- =====================================================
+-- Föy 10 / Görev 2 — Analitik sorgular (DuckDB)
+-- Her sorguyu ilgili "-- Soru 2.x" başlığının ALTINA yazın;
+-- çıktıları sonuc/g2.txt dosyasına kaydedin.
+-- =====================================================
+
+-- Soru 2.1
+-- (Şehir başına toplam gelir — çoktan aza)
+SELECT s.sehir, SUM(z.gelir) AS toplam_gelir
+FROM ziyaretler z
+JOIN subeler s ON z.sube_id = s.sube_id
+GROUP BY s.sehir
+ORDER BY toplam_gelir DESC;
+┌────────────┬──────────────┐
+│   sehir    │ toplam_gelir │
+│  varchar   │    int128    │
+├────────────┼──────────────┤
+│ Gaziantep  │    110380700 │
+│ Elazığ     │     86993970 │
+│ Diyarbakır │     81370500 │
+│ Malatya    │     77890200 │
+│ Erzurum    │     66899865 │
+│ İzmir      │     51272835 │
+│ İstanbul   │     42030870 │
+│ Ankara     │     39440090 │
+└────────────┴──────────────┘
+Run Time (s): real 0.116 user 0.035919 sys 0.009895
+
+
+-- Soru 2.2
+-- (Yıllara göre ziyaret sayısı — yıla göre sıralı)
+SELECT YEAR(tarih) AS yil, COUNT(*) AS ziyaret_sayisi
+FROM ziyaretler
+GROUP BY yil
+ORDER BY yil;
+┌───────┬────────────────┐
+│  yil  │ ziyaret_sayisi │
+│ int64 │     int64      │
+├───────┼────────────────┤
+│  2023 │        1512302 │
+│  2024 │        1516447 │
+│  2025 │        1512304 │
+└───────┴────────────────┘
+Run Time (s): real 0.083 user 0.024462 sys 0.004105
+
+
+-- Soru 2.3
+-- (En çok ziyaret alan 5 şubenin sube_id'si ve ziyaret sayısı)
+SELECT sube_id, COUNT(*) AS ziyaret_sayisi
+FROM ziyaretler
+GROUP BY sube_id
+ORDER BY ziyaret_sayisi DESC
+LIMIT 5;
+┌─────────┬────────────────┐
+│ sube_id │ ziyaret_sayisi │
+│  int64  │     int64      │
+├─────────┼────────────────┤
+│       1 │         112908 │
+│       2 │         111480 │
+│       3 │         110089 │
+│       4 │         108577 │
+│       5 │         107231 │
+└─────────┴────────────────┘
+Run Time (s): real 0.011 user 0.025407 sys 0.000008
+
+
+-- Soru 2.4
+-- (Şehir başına toplam ziyaret süresi (sure_dk) — çoktan aza)
+SELECT s.sehir, SUM(z.sure_dk) AS toplam_sure_dk
+FROM ziyaretler z
+JOIN subeler s ON z.sube_id = s.sube_id
+GROUP BY s.sehir
+ORDER BY toplam_sure_dk DESC;
+┌────────────┬────────────────┐
+│   sehir    │ toplam_sure_dk │
+│  varchar   │     int128     │
+├────────────┼────────────────┤
+│ Gaziantep  │       85148502 │
+│ Elazığ     │       67113098 │
+│ Diyarbakır │       62774530 │
+│ Malatya    │       60083832 │
+│ Erzurum    │       51607173 │
+│ İzmir      │       39559757 │
+│ İstanbul   │       32415492 │
+│ Ankara     │       30427166 │
+└────────────┴────────────────┘
+Run Time (s): real 0.039 user 0.029848 sys 0.004232
+

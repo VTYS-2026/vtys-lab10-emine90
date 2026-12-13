@@ -1,0 +1,40 @@
+Föy 10 / Görev 1 — Keşif (öğrenci no: 240541053)
+Kurulum: duckdb veri/firatfit.duckdb  ->  .read veri/kurulum.sql
+
+D SELECT COUNT(*) AS satir_sayisi FROM ziyaretler;
+┌──────────────┐
+│ satir_sayisi │
+│    int64     │
+├──────────────┤
+│      4541053 │
+└──────────────┘
+
+D SUMMARIZE ziyaretler;
+┌─────────────┬─────────────┬────────────┬────────────┬───────────────┬────────────────────────────┬────────────────────┬────────────┬────────────┬────────────┬─────────┬─────────────────┐
+│ column_name │ column_type │    min     │    max     │ approx_unique │            avg             │        std         │    q25     │    q50     │    q75     │  count  │ null_percentage │
+│   varchar   │   varchar   │  varchar   │  varchar   │     int64     │          varchar           │      varchar       │  varchar   │  varchar   │  varchar   │  int64  │  decimal(9,2)   │
+├─────────────┼─────────────┼────────────┼────────────┼───────────────┼────────────────────────────┼────────────────────┼────────────┼────────────┼────────────┼─────────┼─────────────────┤
+│ giris_id    │ BIGINT      │ 1          │ 4541053    │       4110930 │ 2270527.0                  │ 1310889.2303147258 │ 1148434    │ 2265612    │ 3406124    │ 4541053 │            0.00 │
+│ sube_id     │ BIGINT      │ 1          │ 80         │            76 │ 27.16469329910926          │ 18.854198577767743 │ 11         │ 24         │ 41         │ 4541053 │            0.00 │
+│ uye_id      │ BIGINT      │ 1          │ 14983      │         13098 │ 7491.997103535237          │ 4325.219993644089  │ 3747       │ 7492       │ 11237      │ 4541053 │            0.00 │
+│ tarih       │ DATE        │ 2023-01-01 │ 2025-12-31 │          1262 │ 2024-07-01 11:57:13.642461 │ NULL               │ 2023-10-01 │ 2024-07-02 │ 2025-04-01 │ 4541053 │            0.00 │
+│ sure_dk     │ SMALLINT    │ 10         │ 179        │           179 │ 94.5000091388495           │ 49.07392913838886  │ 52         │ 95         │ 137        │ 4541053 │            0.00 │
+│ gelir       │ BIGINT      │ 0          │ 245        │            62 │ 122.50000825799656         │ 72.15433396096145  │ 59         │ 122        │ 184        │ 4541053 │            0.00 │
+└─────────────┴─────────────┴────────────┴────────────┴───────────────┴────────────────────────────┴────────────────────┴────────────┴────────────┴────────────┴─────────┴─────────────────┘
+
+D SELECT MIN(tarih), MAX(tarih), COUNT(DISTINCT YEAR(tarih)) FROM ziyaretler;
+┌────────────┬────────────┬────────────┐
+│ min(tarih) │ max(tarih) │ yil_sayisi │
+│    date    │    date    │   int64    │
+├────────────┼────────────┼────────────┤
+│ 2023-01-01 │ 2025-12-31 │          3 │
+└────────────┴────────────┴────────────┘
+
+Gözlemler:
+1) Tabloda bana özel 4.541.053 satır var. tarih sütunu 2023-01-01 ile 2025-12-31
+   arasında; yani veri tam 3 yılı (2023, 2024, 2025) kapsıyor ve ziyaretler yıllara
+   neredeyse eşit dağılmış (her yıl ~1,51 milyon).
+2) sure_dk 10–179 dakika (ortalama ~94,5), gelir 0–245 TL arasında 5'in katları
+   (ortalama ~122,5). sube_id 1–80 aralığında ama ortalaması 27, medyanı 24:
+   küçük numaralı şubeler çok daha fazla ziyaret alıyor (formüldeki LEAST
+   "popülerlik eğimi" yaratıyor). Hiçbir sütunda NULL yok (null_percentage 0).
