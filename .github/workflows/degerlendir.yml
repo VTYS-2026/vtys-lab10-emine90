@@ -1,0 +1,32 @@
+name: Otomatik Değerlendirme
+
+on:
+  push:
+    branches: [main]      # feedback dalinda kosmasin: Classroom 50'nin geri bildirim PR'i orada acilir
+  workflow_dispatch:
+
+# Öğrenci arka arkaya push ederse önceki koşuyu iptal et:
+# hem sonuç daha hızlı gelir hem Actions dakikası boşa gitmez.
+concurrency:
+  group: degerlendir-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  degerlendir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bağımlılıkları kur
+        run: pip install duckdb
+
+      - name: Değerlendir
+        run: python kontrol/kontrol.py
